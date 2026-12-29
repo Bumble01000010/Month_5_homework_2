@@ -7,7 +7,9 @@ from .serializers import (CategorySerializer,
                           ProductSerializer,
                           ProductDetailSerializer,
                           ReviewSerializer,
-                          ReviewDetailSerializer)
+                          ReviewDetailSerializer,
+                          ProductWithReviewsSerializer)
+from django.db.models import Avg
 
 @api_view(['GET'])
 def category_list_api_view(requst):
@@ -84,3 +86,16 @@ def review_detail_api_view(requst, id):
     return Response(
         data=data
     )
+
+
+@api_view(['GET'])
+def product_reviews_api_view(request):
+    products = (
+        Product.objects
+        .filter(reviews__isnull=False)
+        .distinct()
+        .annotate(avg_rating=Avg('reviews__stars'))
+        .prefetch_related('reviews')
+    )
+    serializer = ProductWithReviewsSerializer(products, many=True)
+    return Response(serializer.data) 
